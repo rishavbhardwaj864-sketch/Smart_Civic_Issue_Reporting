@@ -20,6 +20,34 @@ def _enable_sqlite_foreign_keys(dbapi_connection, _connection_record):
     cursor.close()
 
 
+def _bootstrap_admin_from_env() -> None:
+    """Create or sync initial admin from environment variables (for cloud hosts without shell)."""
+    admin_email = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+    admin_password = os.environ.get("ADMIN_PASSWORD", "")
+    admin_name = os.environ.get("ADMIN_NAME", "Municipal Administrator").strip() or "Municipal Administrator"
+
+    if not admin_email or len(admin_password) < 8:
+        return
+
+    existing = User.query.filter_by(email=admin_email).first()
+    if existing:
+        changed = False
+        if existing.role != "admin":
+            existing.role = "admin"
+            changed = True
+        if not existing.check_password(admin_password):
+            existing.set_password(admin_password)
+            changed = True
+        if changed:
+            db.session.commit()
+        return
+
+    admin = User(name=admin_name, email=admin_email, role="admin")
+    admin.set_password(admin_password)
+    db.session.add(admin)
+    db.session.commit()
+
+
 def create_app(config_class=Config) -> Flask:
     """Create and configure the Flask application instance."""
     app = Flask(__name__, instance_relative_config=True)
@@ -143,6 +171,7 @@ def create_app(config_class=Config) -> Flask:
     if "db" not in sys.argv:
         with app.app_context():
             db.create_all()
+            _bootstrap_admin_from_env()
 
     return app
 
