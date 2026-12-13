@@ -143,25 +143,4 @@ python app.py
 ```
 
 Open your browser and visit:
-**[http://127.0.0.1:5000](http://127.0.0.1:5000)**
-
----
-
-## Testing the Complete Workflow
-
-1. **Register & Sign In as Citizen:**
-   - Visit `http://127.0.0.1:5000/register`, create a citizen account, and sign in at `/login`.
-2. **Verify Location Autocomplete & Submit Complaint:**
-   - Click **Report New Issue** (`/complaints/report`).
-   - Type `MP Nagar` or `Bhopal` or `Indore` in the Location box and pick a suggestion from the dropdown.
-   - Confirm that the green **Pinned Coordinates** badge and preview map appear.
-   - Try editing the text box to verify old coordinates are cleared automatically until a new suggestion is picked.
-   - Upload a PNG/JPG/WEBP image (<= 5 MB) and submit.
-   - Note the generated Tracking ID (e.g., `CIV-2026-XXXXXX`).
-3. **Verify Privacy Isolation:**
-   - Register a second citizen and verify they receive `Access Denied (403)` when trying to open or track the first citizen's complaint.
-4. **Admin Review & Status Update:**
-   - Sign in at `/admin/login` using the administrator credentials created via `create_admin.py`.
-   - Inspect charts on `/admin/dashboard`, view the pin on `/admin/map`, open the complaint under `/admin/complaints`, change Priority to `High`, update Status (`Pending` → `In Progress` → `Resolved`), and add remarks.
-5. **Verify Citizen Tracking:**
-   - Sign back in as the original citizen, visit `/track`, enter the Tracking ID, and confirm the updated status and full timeline are displayed.
+https://smart-civic-issue-reporting-63c7.onrender.com
