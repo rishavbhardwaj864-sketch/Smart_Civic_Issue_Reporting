@@ -1,6 +1,7 @@
 """Application entry point and Flask app factory."""
 
 import os
+import sys
 from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
@@ -138,12 +139,15 @@ def create_app(config_class=Config) -> Flask:
             500,
         )
 
+    # Auto-create missing SQLite tables when running via app/gunicorn (skip during `flask db` CLI commands)
+    if "db" not in sys.argv:
+        with app.app_context():
+            db.create_all()
+
     return app
 
 
 app = create_app()
 
 if __name__ == "__main__":
-    with app.app_context():
-        db.create_all()
     app.run(debug=True, host="127.0.0.1", port=5000)
