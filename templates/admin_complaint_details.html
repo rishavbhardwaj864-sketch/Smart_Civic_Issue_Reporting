@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block title %}{{ complaint.complaint_code }} — Admin Inspection{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block page_wrapper %}
+<div class="admin-shell">
+  {% include "_admin_sidebar.html" %}
+
+  <main class="admin-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-3">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <span class="code-pill">{{ complaint.complaint_code }}</span>
+          <span class="badge-pill {{ status_badge_class(complaint.status) }}">{{ complaint.status }}</span>
+          <span class="badge-pill {{ priority_badge_class(complaint.priority) }}">Priority: {{ complaint.priority }}</span>
+        </div>
+        <h1 class="h3 fw-bold mb-0">{{ complaint.title }}</h1>
+      </div>
+      <a href="{{ url_for('admin.manage_complaints') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back to Complaints
+      </a>
+    </div>
+
+    <div class="row g-4">
+      <!-- Left: Citizen & Evidence -->
+      <div class="col-lg-7">
+        <div class="card-civic p-4 mb-4">
+          <h2 class="h5 fw-bold mb-3">Complaint &amp; Reporter Details</h2>
+          <div class="row g-3 small mb-3">
+            <div class="col-sm-6">
+              <div class="text-muted">Reported By</div>
+              <div class="fw-semibold">{{ complaint.citizen.name }}</div>
+              <div class="text-muted">{{ complaint.citizen.email }}</div>
+            </div>
+            <div class="col-sm-6">
+              <div class="text-muted">Category &amp; Date</div>
+              <div class="fw-semibold">{{ complaint.category }}</div>
+              <div class="text-muted">{{ complaint.created_at.strftime('%d %b %Y, %I:%M %p') }}</div>
+            </div>
+            <div class="col-12">
+              <div class="text-muted">Verified Address</div>
+              <div class="fw-semibold">{{ complaint.address }}</div>
+              {% if complaint.has_coordinates() %}
+                <div class="text-muted mt-1">
+                  <i class="bi bi-pin-map me-1"></i>Lat: {{ "%.6f"|format(complaint.latitude) }}, Lon: {{ "%.6f"|format(complaint.longitude) }}
+                </div>
+              {% endif %}
+            </div>
+          </div>
+          <hr />
+          <h3 class="h6 fw-bold">Description</h3>
+          <p class="mb-0 text-secondary" style="white-space: pre-line;">{{ complaint.description }}</p>
+        </div>
+
+        {% if complaint.image_name %}
+          <div class="card-civic p-4 mb-4">
+            <h2 class="h5 fw-bold mb-3">Citizen-Submitted Evidence</h2>
+            <img
+              src="{{ url_for('static', filename='uploads/' + complaint.image_name) }}"
+              alt="Evidence for {{ complaint.complaint_code }}"
+              class="evidence-img"
+            />
+          </div>
+        {% endif %}
+
+        <div class="card-civic p-4">
+          <h2 class="h5 fw-bold mb-3"><i class="bi bi-clock-history text-primary me-1"></i>Status History Audit Trail</h2>
+          {% if complaint.history %}
+            <div class="timeline">
+              {% for entry in complaint.history %}
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="badge-pill {{ status_badge_class(entry.new_status) }}">{{ entry.new_status }}</span>
+                    <small class="text-muted">{{ entry.updated_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+                  </div>
+                  {% if entry.old_status %}
+                    <div class="small text-muted">Changed from <strong>{{ entry.old_status }}</strong></div>
+                  {% endif %}
+                  {% if entry.remarks %}
+                    <div class="small mt-1">{{ entry.remarks }}</div>
+                  {% endif %}
+                  {% if entry.updater %}
+                    <div class="small text-muted mt-1">By: {{ entry.updater.name }} ({{ entry.updater.role }})</div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted small mb-0">No history entries recorded yet.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Right: Update Form & Map -->
+      <div class="col-lg-5">
+        <div class="card-civic p-4 mb-4 border-primary border-opacity-25">
+          <h2 class="h5 fw-bold mb-3"><i class="bi bi-sliders text-primary me-1"></i>Update Status &amp; Priority</h2>
+          <form method="POST" action="{{ url_for('admin.update_complaint', complaint_id=complaint.id) }}" data-loading-submit>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+            <div class="mb-3">
+              <label for="status" class="form-label fw-semibold">Complaint Status</label>
+              <select class="form-select" id="status" name="status" required>
+                {% for st in statuses %}
+                  <option value="{{ st }}" {% if complaint.status == st %}selected{% endif %}>{{ st }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="priority" class="form-label fw-semibold">Priority Level</label>
+              <select class="form-select" id="priority" name="priority" required>
+                {% for pr in priorities %}
+                  <option value="{{ pr }}" {% if complaint.priority == pr %}selected{% endif %}>{{ pr }}</option>
+                {% endfor %}
+              </select>
+            </div>
+
+            <div class="mb-3">
+              <label for="remarks" class="form-label fw-semibold">Action Remarks</label>
+              <textarea
+                class="form-control"
+                id="remarks"
+                name="remarks"
+                rows="3"
+                maxlength="500"
+                placeholder="e.g., Field team dispatched to inspect and repair..."
+              ></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100 fw-semibold" data-loading-text="Saving Update...">
+              <i class="bi bi-check2-circle me-1"></i>Save Complaint Update
+            </button>
+          </form>
+        </div>
+
+        <div class="card-civic p-4">
+          <h2 class="h5 fw-bold mb-3"><i class="bi bi-geo-alt-fill text-primary me-1"></i>Location on Map</h2>
+          <div id="adminSingleMap" class="civic-map civic-map-sm"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const point = {{ complaint.to_map_dict() | tojson }};
+    window.initSingleComplaintMap("adminSingleMap", point);
+  });
+</script>
+{% endblock %}

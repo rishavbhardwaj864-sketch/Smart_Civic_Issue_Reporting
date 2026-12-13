@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Report a Civic Issue — CivicPulse India{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Report a Civic Issue</h1>
+        <p class="text-muted mb-0">Provide accurate details, select a verified Indian location, and attach photo evidence.</p>
+      </div>
+      <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+    </div>
+
+    <div class="card-civic p-4 p-md-5">
+      <form id="reportIssueForm" method="POST" action="{{ url_for('complaints.report_issue') }}" enctype="multipart/form-data" data-loading-submit>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <div class="row g-3">
+          <!-- Title -->
+          <div class="col-md-7">
+            <label for="title" class="form-label fw-semibold">Complaint Title <span class="text-danger">*</span></label>
+            <input
+              type="text"
+              class="form-control"
+              id="title"
+              name="title"
+              value="{{ form_data.title }}"
+              placeholder="e.g., Large pothole near main market crossing"
+              minlength="5"
+              maxlength="200"
+              required
+            />
+          </div>
+
+          <!-- Category -->
+          <div class="col-md-5">
+            <label for="category" class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
+            <select class="form-select" id="category" name="category" required>
+              <option value="" disabled {% if not form_data.category %}selected{% endif %}>Choose category...</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if form_data.category == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <!-- Description -->
+          <div class="col-12">
+            <label for="description" class="form-label fw-semibold">Detailed Description <span class="text-danger">*</span></label>
+            <textarea
+              class="form-control"
+              id="description"
+              name="description"
+              rows="4"
+              minlength="15"
+              placeholder="Describe the severity, landmarks, and how it affects residents or commuters..."
+              required
+            >{{ form_data.description }}</textarea>
+          </div>
+
+          <!-- India-wide Geoapify Location Autocomplete -->
+          <div class="col-12">
+            <label for="locationInput" class="form-label fw-semibold">
+              Issue Location (India-wide Autocomplete) <span class="text-danger">*</span>
+            </label>
+            <div class="location-autocomplete-wrapper">
+              <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-geo-alt-fill text-primary"></i></span>
+                <input
+                  type="text"
+                  class="form-control {% if form_data.location_verified == '1' %}is-valid{% endif %}"
+                  id="locationInput"
+                  name="address"
+                  value="{{ form_data.address }}"
+                  placeholder="Search e.g. MP Nagar Bhopal, Arera Colony, Kolar Road, Indore, Mumbai..."
+                  autocomplete="off"
+                  required
+                />
+                <span class="input-group-text bg-white d-none" id="locationSpinner">
+                  <span class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></span>
+                </span>
+              </div>
+              <div id="locationDropdown" class="location-suggestions-dropdown" role="listbox" aria-label="Location suggestions"></div>
+            </div>
+
+            <!-- Hidden Verified Coordinates -->
+            <input type="hidden" id="latitudeInput" name="latitude" value="{{ form_data.latitude }}" />
+            <input type="hidden" id="longitudeInput" name="longitude" value="{{ form_data.longitude }}" />
+            <input type="hidden" id="locationVerifiedInput" name="location_verified" value="{{ form_data.location_verified or '0' }}" />
+
+            <div id="locationStatusHint" class="form-text {% if form_data.location_verified == '1' %}text-success fw-medium{% else %}text-muted{% endif %} mt-1">
+              {% if form_data.location_verified == '1' %}
+                <i class="bi bi-check-circle-fill me-1"></i>Verified Indian location selected with GPS coordinates.
+              {% else %}
+                <i class="bi bi-info-circle me-1"></i>Type at least 2 characters and select a verified suggestion from the list.
+              {% endif %}
+            </div>
+
+            <div id="verifiedCoordsBox" class="mt-2 {% if form_data.location_verified != '1' %}d-none{% endif %}">
+              <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                <i class="bi bi-pin-map-fill me-1"></i>Pinned Coordinates:
+                <span id="verifiedCoordsText">
+                  {% if form_data.latitude and form_data.longitude %}
+                    {{ form_data.latitude }}, {{ form_data.longitude }}
+                  {% endif %}
+                </span>
+              </span>
+            </div>
+
+            <!-- Live Pin Preview Map -->
+            <div id="locationPreviewMapWrapper" class="mt-3 d-none">
+              <div id="locationPreviewMap" class="civic-map civic-map-sm"></div>
+            </div>
+          </div>
+
+          <!-- Image Upload -->
+          <div class="col-12">
+            <label for="complaintImage" class="form-label fw-semibold">
+              Upload Photo Evidence <span class="text-danger">*</span>
+            </label>
+            <input
+              type="file"
+              class="form-control"
+              id="complaintImage"
+              name="image"
+              accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+              required
+            />
+            <div class="form-text">Supported formats: PNG, JPG, JPEG, WEBP (Max size: 5 MB).</div>
+            <div id="imageClientError" class="text-danger small fw-semibold mt-1 d-none"></div>
+
+            <div id="imagePreviewContainer" class="upload-preview-box mt-3 d-none">
+              <div class="small text-muted mb-2 fw-medium">Selected Evidence Preview</div>
+              <img id="imagePreview" src="#" alt="Complaint Preview" />
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="col-12 pt-2 d-flex justify-content-end gap-2">
+            <a href="{{ url_for('citizen.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4 fw-semibold" data-loading-text="Submitting Complaint...">
+              <i class="bi bi-send-fill me-1"></i>Submit Complaint
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/location.js') }}"></script>
+{% endblock %}

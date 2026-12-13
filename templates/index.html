@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}CivicPulse India — Report &amp; Track Municipal Issues{% endblock %}
+
+{% block page_wrapper %}
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container pt-3">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Hero Section -->
+  <section class="hero-section py-5">
+    <div class="container py-lg-4 position-relative" style="z-index: 1;">
+      <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+          <span class="badge bg-info bg-opacity-25 text-white border border-info border-opacity-50 px-3 py-2 mb-3">
+            <i class="bi bi-broadcast me-1"></i>Transparent Civic Governance Platform
+          </span>
+          <h1 class="display-5 fw-bold mb-3">
+            Smart Civic Issue Reporting &amp; Tracking System
+          </h1>
+          <p class="lead text-white-50 mb-4">
+            Empowering citizens across India to report potholes, garbage pileups, water leakages, broken streetlights, and sanitation issues with pinpoint GPS accuracy and real-time resolution tracking.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            {% if current_user.is_authenticated and not current_user.is_admin %}
+              <a href="{{ url_for('complaints.report_issue') }}" class="btn btn-info text-dark fw-bold btn-lg px-4">
+                <i class="bi bi-megaphone-fill me-2"></i>Report an Issue
+              </a>
+              <a href="{{ url_for('tracking.track_complaint') }}" class="btn btn-outline-light btn-lg px-4">
+                <i class="bi bi-search me-2"></i>Track Complaint
+              </a>
+            {% elif current_user.is_authenticated and current_user.is_admin %}
+              <a href="{{ url_for('admin.dashboard') }}" class="btn btn-info text-dark fw-bold btn-lg px-4">
+                <i class="bi bi-speedometer2 me-2"></i>Open Admin Dashboard
+              </a>
+              <a href="{{ url_for('admin.manage_complaints') }}" class="btn btn-outline-light btn-lg px-4">
+                <i class="bi bi-list-check me-2"></i>Manage Complaints
+              </a>
+            {% else %}
+              <a href="{{ url_for('complaints.report_issue') }}" class="btn btn-info text-dark fw-bold btn-lg px-4">
+                <i class="bi bi-megaphone-fill me-2"></i>Report an Issue
+              </a>
+              <a href="{{ url_for('tracking.track_complaint') }}" class="btn btn-outline-light btn-lg px-4">
+                <i class="bi bi-search me-2"></i>Track Complaint
+              </a>
+            {% endif %}
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="hero-card p-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-shield-check text-info me-2"></i>Platform Highlights</h2>
+            <ul class="list-unstyled mb-0 d-grid gap-3">
+              <li class="d-flex align-items-start gap-3">
+                <i class="bi bi-geo-alt-fill text-info fs-5"></i>
+                <div>
+                  <div class="fw-semibold">India-Wide Smart Autocomplete</div>
+                  <small class="text-white-50">Search any city, colony, or street across India with Geoapify coordinates.</small>
+                </div>
+              </li>
+              <li class="d-flex align-items-start gap-3">
+                <i class="bi bi-camera-fill text-info fs-5"></i>
+                <div>
+                  <div class="fw-semibold">Photo Evidence &amp; Unique Tracking ID</div>
+                  <small class="text-white-50">Upload verified site photos and receive an instant tracking code.</small>
+                </div>
+              </li>
+              <li class="d-flex align-items-start gap-3">
+                <i class="bi bi-map-fill text-info fs-5"></i>
+                <div>
+                  <div class="fw-semibold">Interactive OpenStreetMap &amp; Analytics</div>
+                  <small class="text-white-50">Live spatial pins and real-time Chart.js metrics for municipal teams.</small>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="py-5">
+    <div class="container">
+      <div class="text-center mb-5">
+        <span class="text-primary fw-bold text-uppercase small">Simple 3-Step Workflow</span>
+        <h2 class="fw-bold mt-1">How CivicPulse Works</h2>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card-civic card-civic-hover p-4 h-100">
+            <div class="kpi-icon bg-primary bg-opacity-10 text-primary mb-3">
+              <i class="bi bi-pencil-square"></i>
+            </div>
+            <h3 class="h5 fw-bold">1. Submit Issue &amp; Location</h3>
+            <p class="text-muted mb-0">
+              Register or sign in as a citizen, describe the civic issue, pick the exact Indian address from autocomplete, and upload a photo.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-civic card-civic-hover p-4 h-100">
+            <div class="kpi-icon bg-info bg-opacity-10 text-info mb-3">
+              <i class="bi bi-upc-scan"></i>
+            </div>
+            <h3 class="h5 fw-bold">2. Receive Tracking ID</h3>
+            <p class="text-muted mb-0">
+              Your complaint is assigned a unique code (e.g., <span class="code-pill">CIV-2026-XXXXXX</span>) and routed to municipal administrators.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card-civic card-civic-hover p-4 h-100">
+            <div class="kpi-icon bg-success bg-opacity-10 text-success mb-3">
+              <i class="bi bi-check2-circle"></i>
+            </div>
+            <h3 class="h5 fw-bold">3. Track Until Resolution</h3>
+            <p class="text-muted mb-0">
+              Follow every stage from <strong>Pending</strong> to <strong>In Progress</strong>, <strong>Resolved</strong>, and <strong>Closed</strong> with full timestamped remarks.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories -->
+  <section id="categories" class="py-5 bg-white border-top border-bottom">
+    <div class="container">
+      <div class="text-center mb-4">
+        <span class="text-primary fw-bold text-uppercase small">Supported Departments</span>
+        <h2 class="fw-bold mt-1">Civic Issue Categories</h2>
+      </div>
+      <div class="row g-3 justify-content-center">
+        {% set icons = {
+          "Road Damage": "bi-cone-striped text-warning",
+          "Garbage Collection": "bi-trash3-fill text-success",
+          "Water Leakage": "bi-droplet-fill text-info",
+          "Drainage Problems": "bi-water text-primary",
+          "Streetlight Issues": "bi-lightbulb-fill text-warning",
+          "Public Sanitation": "bi-building-check text-danger",
+          "Other": "bi-grid-fill text-secondary"
+        } %}
+        {% for cat in categories %}
+          <div class="col-6 col-md-4 col-lg-3">
+            <div class="card-civic p-3 d-flex align-items-center gap-3 h-100">
+              <i class="bi {{ icons.get(cat, 'bi-flag-fill text-primary') }} fs-4"></i>
+              <span class="fw-semibold small">{{ cat }}</span>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Role Portals CTA -->
+  <section class="py-5">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-6">
+          <div class="card-civic p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <span class="badge bg-primary bg-opacity-10 text-primary mb-2">Citizen Portal</span>
+              <h3 class="h4 fw-bold">Have a civic issue in your neighbourhood?</h3>
+              <p class="text-muted">Create your citizen account in seconds, submit issues with photo proof, and monitor municipal action.</p>
+            </div>
+            <div class="d-flex gap-2 mt-2">
+              <a href="{{ url_for('auth.register') }}" class="btn btn-primary">Register Now</a>
+              <a href="{{ url_for('auth.login') }}" class="btn btn-outline-primary">Citizen Login</a>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card-civic p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+              <span class="badge bg-dark bg-opacity-10 text-dark mb-2">Municipal Administration</span>
+              <h3 class="h4 fw-bold">Administrator Command Center</h3>
+              <p class="text-muted">Inspect incoming reports on an interactive map, assign priorities, update statuses, and view live analytics.</p>
+            </div>
+            <div class="mt-2">
+              <a href="{{ url_for('auth.admin_login') }}" class="btn btn-dark">
+                <i class="bi bi-shield-lock me-1"></i>Administrator Login
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock %}

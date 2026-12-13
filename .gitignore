@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+venv/
+.venv/
+env/
+
+# Environment & Secrets
+.env
+
+# Database & Instance
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded user files (keep directory placeholder)
+static/uploads/*
+!static/uploads/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Track Complaint — CivicPulse India{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mb-4">
+  <div class="col-lg-9">
+    <div class="card-civic p-4">
+      <h1 class="h4 fw-bold mb-1"><i class="bi bi-upc-scan text-primary me-2"></i>Track Your Complaint</h1>
+      <p class="text-muted small mb-3">Enter your unique tracking ID (e.g., <code>CIV-2026-A1B2C3</code>) to inspect live status and action timeline.</p>
+
+      <form method="GET" action="{{ url_for('tracking.track_complaint') }}" class="row g-2">
+        <div class="col-sm-9">
+          <input
+            type="text"
+            class="form-control form-control-lg"
+            name="code"
+            value="{{ code }}"
+            placeholder="Enter Tracking ID..."
+            required
+          />
+        </div>
+        <div class="col-sm-3 d-grid">
+          <button type="submit" class="btn btn-primary btn-lg fw-semibold">
+            <i class="bi bi-search me-1"></i>Track
+          </button>
+        </div>
+      </form>
+
+      {% if my_codes %}
+        <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
+          <span class="small text-muted">Your recent IDs:</span>
+          {% for item in my_codes %}
+            <a href="{{ url_for('tracking.track_complaint', code=item.complaint_code) }}" class="code-pill text-decoration-none">
+              {{ item.complaint_code }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if complaint %}
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="card-civic p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <span class="code-pill me-2">{{ complaint.complaint_code }}</span>
+            <span class="badge-pill {{ status_badge_class(complaint.status) }}">{{ complaint.status }}</span>
+            <span class="badge-pill {{ priority_badge_class(complaint.priority) }} ms-1">Priority: {{ complaint.priority }}</span>
+          </div>
+          <small class="text-muted">Submitted {{ complaint.created_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+        </div>
+
+        <h2 class="h4 fw-bold">{{ complaint.title }}</h2>
+        <p class="text-secondary mb-3">{{ complaint.description }}</p>
+
+        <div class="row g-3 small mb-3">
+          <div class="col-md-4">
+            <div class="text-muted">Category</div>
+            <div class="fw-semibold">{{ complaint.category }}</div>
+          </div>
+          <div class="col-md-8">
+            <div class="text-muted">Location</div>
+            <div class="fw-semibold">{{ complaint.address }}</div>
+          </div>
+        </div>
+
+        <div class="row g-4 mt-1">
+          <div class="col-md-6">
+            <h3 class="h6 fw-bold mb-3">Status History</h3>
+            <div class="timeline">
+              {% for entry in complaint.history %}
+                <div class="timeline-item">
+                  <span class="timeline-dot"></span>
+                  <div class="d-flex justify-content-between align-items-center">
+                    <span class="badge-pill {{ status_badge_class(entry.new_status) }}">{{ entry.new_status }}</span>
+                    <small class="text-muted">{{ entry.updated_at.strftime('%d %b %Y, %I:%M %p') }}</small>
+                  </div>
+                  {% if entry.remarks %}
+                    <div class="small mt-1">{{ entry.remarks }}</div>
+                  {% endif %}
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <h3 class="h6 fw-bold mb-3">Pinned Location</h3>
+            <div id="trackComplaintMap" class="civic-map civic-map-sm"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% elif not_found %}
+  <div class="row justify-content-center">
+    <div class="col-lg-9">
+      <div class="card-civic p-5 text-center">
+        <i class="bi bi-question-circle fs-1 text-warning mb-2"></i>
+        <h2 class="h5 fw-bold">No Complaint Found for "{{ code }}"</h2>
+        <p class="text-muted small mb-0">Please check the tracking code spelling and try again.</p>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if complaint %}
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const point = {{ complaint.to_map_dict() | tojson }};
+    window.initSingleComplaintMap("trackComplaintMap", point);
+  });
+</script>
+{% endif %}
+{% endblock %}

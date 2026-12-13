@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+{% block title %}Citizen Dashboard — CivicPulse India{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Welcome, {{ current_user.name }}</h1>
+    <p class="text-muted mb-0">Monitor your submitted civic complaints and report new issues in your neighbourhood.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('tracking.track_complaint') }}" class="btn btn-outline-primary">
+      <i class="bi bi-search me-1"></i>Track by ID
+    </a>
+    <a href="{{ url_for('complaints.report_issue') }}" class="btn btn-primary fw-semibold">
+      <i class="bi bi-plus-circle-fill me-1"></i>Report New Issue
+    </a>
+  </div>
+</div>
+
+<!-- KPI Summary Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="card-civic kpi-card p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="text-muted small fw-semibold">Total Submitted</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.total }}</div>
+        </div>
+        <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+          <i class="bi bi-file-earmark-text"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-civic kpi-card kpi-pending p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="text-muted small fw-semibold">Pending</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.pending }}</div>
+        </div>
+        <div class="kpi-icon bg-warning bg-opacity-10 text-warning">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-civic kpi-card kpi-progress p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="text-muted small fw-semibold">In Progress</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.in_progress }}</div>
+        </div>
+        <div class="kpi-icon bg-info bg-opacity-10 text-info">
+          <i class="bi bi-tools"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="card-civic kpi-card kpi-resolved p-3 h-100">
+      <div class="d-flex justify-content-between align-items-center">
+        <div>
+          <div class="text-muted small fw-semibold">Resolved / Closed</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.resolved + stats.closed }}</div>
+        </div>
+        <div class="kpi-icon bg-success bg-opacity-10 text-success">
+          <i class="bi bi-check-circle"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Quick Tracking Bar -->
+<div class="card-civic p-3 p-md-4 mb-4">
+  <form method="GET" action="{{ url_for('tracking.track_complaint') }}" class="row g-2 align-items-center">
+    <div class="col-md-4">
+      <div class="fw-semibold"><i class="bi bi-upc-scan text-primary me-2"></i>Quick Complaint Tracking</div>
+      <div class="small text-muted">Enter your unique tracking ID to view full timeline.</div>
+    </div>
+    <div class="col-md-6">
+      <input type="text" class="form-control" name="code" placeholder="e.g., CIV-2026-A1B2C3" required />
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-dark">Track Now</button>
+    </div>
+  </form>
+</div>
+
+<!-- Recent Complaints -->
+<div class="card-civic p-3 p-md-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h5 fw-bold mb-0">My Recent Complaints</h2>
+    <a href="{{ url_for('citizen.my_complaints') }}" class="btn btn-sm btn-outline-secondary">
+      View All <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+
+  {% if recent_complaints %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Tracking ID</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Status</th>
+            <th>Priority</th>
+            <th>Submitted</th>
+            <th class="text-end">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in recent_complaints %}
+            <tr>
+              <td><span class="code-pill">{{ item.complaint_code }}</span></td>
+              <td class="fw-medium">{{ item.title }}</td>
+              <td><span class="small text-muted">{{ item.category }}</span></td>
+              <td><span class="badge-pill {{ status_badge_class(item.status) }}">{{ item.status }}</span></td>
+              <td><span class="badge-pill {{ priority_badge_class(item.priority) }}">{{ item.priority }}</span></td>
+              <td class="small text-muted">{{ item.created_at.strftime('%d %b %Y') }}</td>
+              <td class="text-end">
+                <a href="{{ url_for('complaints.complaint_detail', complaint_id=item.id) }}" class="btn btn-sm btn-outline-primary">
+                  Details
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-5">
+      <i class="bi bi-inbox fs-1 text-muted d-block mb-2"></i>
+      <h3 class="h6 fw-bold">No Complaints Submitted Yet</h3>
+      <p class="text-muted small mb-3">Spot a pothole, water leak, or broken streetlight? Report it in less than a minute.</p>
+      <a href="{{ url_for('complaints.report_issue') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Report Your First Issue
+      </a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

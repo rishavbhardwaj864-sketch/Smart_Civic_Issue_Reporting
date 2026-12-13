@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block title %}Manage Complaints — Admin Portal{% endblock %}
+
+{% block page_wrapper %}
+<div class="admin-shell">
+  {% include "_admin_sidebar.html" %}
+
+  <main class="admin-content">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="mb-3">
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+              {{ message }}
+              <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
+      <div>
+        <h1 class="h3 fw-bold mb-1">Manage Civic Complaints</h1>
+        <p class="text-muted mb-0">Search, filter, prioritize, and update resolution status across all citizen reports.</p>
+      </div>
+      <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+        Showing {{ complaints | length }} complaint{{ '' if complaints | length == 1 else 's' }}
+      </span>
+    </div>
+
+    <!-- Search & Filter Bar -->
+    <div class="card-civic p-3 mb-4">
+      <form method="GET" action="{{ url_for('admin.manage_complaints') }}" class="row g-2 align-items-end">
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Search</label>
+          <input type="text" class="form-control" name="q" value="{{ filters.q }}" placeholder="Tracking ID, title, address..." />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Category</label>
+          <select class="form-select" name="category">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold mb-1">Status</label>
+          <select class="form-select" name="status">
+            <option value="">All Statuses</option>
+            {% for st in statuses %}
+              <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold mb-1">Priority</label>
+          <select class="form-select" name="priority">
+            <option value="">All Priorities</option>
+            {% for pr in priorities %}
+              <option value="{{ pr }}" {% if filters.priority == pr %}selected{% endif %}>{{ pr }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+          <button type="submit" class="btn btn-dark w-100">Apply</button>
+          <a href="{{ url_for('admin.manage_complaints') }}" class="btn btn-outline-secondary" title="Reset">
+            <i class="bi bi-arrow-clockwise"></i>
+          </a>
+        </div>
+      </form>
+    </div>
+
+    <!-- Table -->
+    <div class="card-civic p-3 p-md-4">
+      {% if complaints %}
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Tracking ID</th>
+                <th>Title &amp; Location</th>
+                <th>Citizen</th>
+                <th>Category</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Date</th>
+                <th class="text-end">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in complaints %}
+                <tr>
+                  <td><span class="code-pill">{{ item.complaint_code }}</span></td>
+                  <td>
+                    <div class="fw-semibold">{{ item.title }}</div>
+                    <div class="small text-muted text-truncate" style="max-width: 260px;">{{ item.address }}</div>
+                  </td>
+                  <td class="small">{{ item.citizen.name }}</td>
+                  <td class="small text-muted">{{ item.category }}</td>
+                  <td><span class="badge-pill {{ priority_badge_class(item.priority) }}">{{ item.priority }}</span></td>
+                  <td><span class="badge-pill {{ status_badge_class(item.status) }}">{{ item.status }}</span></td>
+                  <td class="small text-muted">{{ item.created_at.strftime('%d %b %Y') }}</td>
+                  <td class="text-end">
+                    <a href="{{ url_for('admin.complaint_details', complaint_id=item.id) }}" class="btn btn-sm btn-primary">
+                      Inspect &amp; Update
+                    </a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-funnel fs-1 d-block mb-2"></i>
+          <h2 class="h6 fw-bold text-dark">No Complaints Match These Filters</h2>
+          <p class="small mb-0">Reset the search or filter criteria to see all records.</p>
+        </div>
+      {% endif %}
+    </div>
+  </main>
+</div>
+{% endblock %}
