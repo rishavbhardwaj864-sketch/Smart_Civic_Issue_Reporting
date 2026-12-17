@@ -135,3 +135,35 @@ class StatusHistory(db.Model):
 
     def __repr__(self) -> str:
         return f"<StatusHistory {self.complaint_id}: {self.old_status} -> {self.new_status}>"
+
+
+class PasswordResetOTP(db.Model):
+    """Stores time-limited hashed OTPs for account password recovery."""
+
+    __tablename__ = "password_reset_otps"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    otp_hash = db.Column(db.String(256), nullable=False)
+    expires_at = db.Column(db.DateTime, nullable=False, index=True)
+    attempts = db.Column(db.Integer, nullable=False, default=0)
+    is_used = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    user = db.relationship("User", backref=db.backref("reset_otps", cascade="all, delete-orphan"))
+
+    def set_otp(self, otp_code: str) -> None:
+        """Hash and store a 6-digit OTP securely."""
+        self.otp_hash = generate_password_hash(otp_code)
+
+    def check_otp(self, otp_code: str) -> bool:
+        """Verify an OTP candidate against the stored hash."""
+        return check_password_hash(self.otp_hash, otp_code)
+
+    def is_expired(self) -> bool:
+        return utc_now() > self.expires_at
+
+    def __repr__(self) -> str:
+        return f"<PasswordResetOTP user={self.user_id} used={self.is_used}>"
